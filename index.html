@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATLAS: Per-Terminal Agentic Uplink Scheduling for LEO Direct-to-Satellite IoT</title>
+<meta name="claude:search" content="Academic project page for ATLAS, a research letter on energy-efficient uplink access for satellite IoT terminals. An animated night-sky figure shows satellites, a terminal and a server-side agent exchanging beacons, uplinks and acknowledgments, followed by headline numbers, an in-browser orbit forecast explorer and interactive result charts.">
+<meta name="description" content="ATLAS: an agentic dual-loop controller that schedules uplink access per terminal in direct-to-satellite IoT. Paper, code, an in-browser world model and every simulation result.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body id="top">
+
+<nav class="top" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top">ATLAS</a>
+    <a href="#method">Method</a>
+    <a href="#explorer-sec">Explorer</a>
+    <a href="#results">Results</a>
+    <a class="navpdf" href="assets/code.zip" download><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M8 1v9m0 0L4.5 6.5M8 10l3.5-3.5M2 12.5V15h12v-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Code</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap herotext">
+    <p class="kicker">Direct-to-satellite IoT</p>
+    <h1 class="wordmark">ATLAS</h1>
+    <p class="fulltitle">Per-Terminal Agentic Uplink Scheduling for LEO Direct-to-Satellite IoT</p>
+  </div>
+  <figure class="scene">
+    <svg id="hero-anim" viewBox="50 40 1100 420" role="img" aria-label="Animation of one contact: satellites pass, the terminal listens for a beacon and transmits, a satellite forwards the message to the ATLAS agent at the network server, which plans the next passes and returns a rule or a plan in the acknowledgment"></svg>
+    <figcaption><span id="hero-cap" aria-live="polite"></span>
+      <button type="button" id="hero-pause" class="ghost" aria-pressed="false">Pause</button></figcaption>
+  </figure>
+</header>
+
+<section class="stats" aria-label="Main results">
+  <div class="wrap grid4">
+    <div><b>6–9%</b><span>less energy than the best tuned rule, in sparse constellations with blockage and for fast terminals</span></div>
+    <div><b>9%</b><span>less than the best single rule for a mixed population of terminals</span></div>
+    <div><b>≤ 0.7%</b><span>more in dense constellations, where every rule does well</span></div>
+    <div><b>11–13%</b><span>less at the tightest deadlines, paid for with 98% delivery</span></div>
+  </div>
+  <p class="wrap foot">Energy per delivered message at equal latency, against four rule families tuned per scenario.</p>
+</section>
+
+<section id="method">
+  <div class="wrap">
+    <h2>Plan where it is predictable, sense where it is not.</h2>
+    <p class="lede">Orbits are known days ahead. Blockage changes within minutes and only the terminal sees it.</p>
+    <div class="steps">
+      <div class="step">
+        <svg viewBox="0 0 200 90" aria-hidden="true"><path d="M10,80 C40,80 45,20 60,20 C75,20 80,80 100,80 C120,80 125,45 140,45 C155,45 160,80 190,80" fill="rgba(31,78,121,.15)" stroke="#1f4e79" stroke-width="2"/><circle cx="60" cy="20" r="4" fill="#d55e00"/><circle cx="140" cy="45" r="4" fill="#d55e00"/></svg>
+        <h3>Forecast</h3>
+        <p>Predict every upcoming pass of the terminal from orbits, link budget and its possible motion.</p>
+      </div>
+      <div class="step">
+        <svg viewBox="0 0 200 90" aria-hidden="true"><rect x="14" y="44" width="30" height="36" rx="3" fill="#c9d3de"/><rect x="58" y="14" width="30" height="66" rx="3" fill="#009e73"/><rect x="102" y="50" width="30" height="30" rx="3" fill="#c9d3de"/><rect x="146" y="22" width="30" height="58" rx="3" fill="#d55e00"/><text x="29" y="38" font-size="11" text-anchor="middle" fill="#555" font-family="Inter,sans-serif">skip</text><text x="73" y="9" font-size="11" text-anchor="middle" fill="#00745a" font-family="Inter,sans-serif">listen</text><text x="117" y="44" font-size="11" text-anchor="middle" fill="#555" font-family="Inter,sans-serif">skip</text><text x="161" y="16" font-size="11" text-anchor="middle" fill="#a34400" font-family="Inter,sans-serif">send</text></svg>
+        <h3>Price and plan</h3>
+        <p>Price tuned rules and a pass-by-pass plan by energy, delay and download cost.</p>
+      </div>
+      <div class="step">
+        <svg viewBox="0 0 200 90" aria-hidden="true"><rect x="20" y="30" width="160" height="30" rx="4" fill="#fff4ec" stroke="#d55e00"/><rect x="24" y="34" width="70" height="22" rx="2" fill="#f3d9c6"/><text x="59" y="49" font-size="11" text-anchor="middle" fill="#8a3c00" font-family="Inter,sans-serif">ACK</text><rect x="98" y="34" width="78" height="22" rx="2" fill="#d55e00"/><text x="137" y="49" font-size="11" text-anchor="middle" fill="#fff" font-family="Inter,sans-serif">rule or plan</text></svg>
+        <h3>Ship in the ACK</h3>
+        <p>Send the cheapest back: a one-byte rule index or a plan of a few bytes that expires.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="explorer-sec" class="tint">
+  <div class="wrap">
+    <h2>See what the agent sees.</h2>
+    <p class="lede">The world model of the paper, running in your browser. Pick a constellation and a site.</p>
+    <div class="explorer" id="explorer">
+      <div class="controls">
+        <fieldset>
+          <legend>Presets</legend>
+          <div class="presets">
+            <button type="button" data-preset="baseline">Sparse</button>
+            <button type="button" data-preset="tiny">Four satellites</button>
+            <button type="button" data-preset="dense">Dense</button>
+            <button type="button" data-preset="clear">Open sky</button>
+            <button type="button" data-preset="equator">Equator</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Satellites N</legend>
+          <div class="radios">
+            <label><input type="radio" name="ex-N" value="4"><span>4</span></label>
+            <label><input type="radio" name="ex-N" value="8"><span>8</span></label>
+            <label><input type="radio" name="ex-N" value="12" checked><span>12</span></label>
+            <label><input type="radio" name="ex-N" value="24"><span>24</span></label>
+            <label><input type="radio" name="ex-N" value="48"><span>48</span></label>
+            <label><input type="radio" name="ex-N" value="96"><span>96</span></label>
+            <label><input type="radio" name="ex-N" value="192"><span>192</span></label>
+            <label><input type="radio" name="ex-N" value="384"><span>384</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <label class="lab" for="ex-lat"><span>Latitude</span> <output id="ex-lat-v"></output></label>
+          <input id="ex-lat" type="range" min="0" max="80" step="5" value="40">
+        </fieldset>
+        <fieldset>
+          <label class="lab" for="ex-pb"><span>Blocked</span> <output id="ex-pb-v"></output></label>
+          <input id="ex-pb" type="range" min="0" max="0.5" step="0.1" value="0.3">
+        </fieldset>
+        <fieldset>
+          <label class="lab" for="ex-qmin"><span>Strong pass above</span> <output id="ex-qmin-v"></output></label>
+          <input id="ex-qmin" type="range" min="0" max="0.97" step="0.01" value="0.8">
+        </fieldset>
+        <button type="button" class="smallbtn" id="ex-seed">New draw</button>
+      </div>
+      <div class="views">
+        <div class="panel">
+          <h3>Sky above the terminal</h3>
+          <div id="ex-sky"></div>
+          <div class="timebar">
+            <button type="button" class="smallbtn" id="ex-play" aria-pressed="false">Play</button>
+            <input id="ex-time" type="range" min="0" max="5759" value="0" aria-label="Time">
+            <output id="ex-time-v"></output>
+          </div>
+          <button type="button" class="smallbtn" id="ex-next">Next pass peak</button>
+          <p class="cap" id="ex-sky-cap" aria-live="polite"></p>
+        </div>
+        <div class="panel">
+          <h3>One day for this terminal</h3>
+          <table class="stats"><tbody id="ex-stats"></tbody></table>
+        </div>
+        <div class="panel wide">
+          <h3>Forecast of the next 24 hours</h3>
+          <div id="ex-timeline"></div>
+          <p class="cap">Blue: forecast success. Orange: strong passes. Hollow dots: blocked at the peak. Bar: blockage.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="results">
+  <div class="wrap">
+    <h2>Planning pays where passes are scarce.</h2>
+    <p class="lede">Energy per delivered message versus constellation size, 30% blockage.</p>
+    <div class="seg" role="group" aria-label="View">
+      <button type="button" data-group="vsN" data-value="energy" aria-pressed="true">Energy</button>
+      <button type="button" data-group="vsN" data-value="ratio" aria-pressed="false">ATLAS / best rule</button>
+    </div>
+    <div class="chartlegend" id="r-vsN-lg"></div>
+    <div class="chartbox" id="r-vsN"></div>
+    <div id="r-vsN-num"></div>
+    <div class="notes">
+      <div><h3>Sparse</h3><p>Strong passes come hours apart. The plan uses a mediocre one only when no strong one follows soon.</p></div>
+      <div><h3>Medium</h3><p>A strong pass follows almost every mediocre one. A threshold is enough, and ATLAS ships it.</p></div>
+      <div><h3>Dense</h3><p>A satellite is always in view, which leaves nothing to plan.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="all" class="tint">
+  <div class="wrap">
+    <h2>Every result, one question at a time.</h2>
+    <div role="tablist" aria-label="Results">
+      <button role="tab" id="tab-heat" aria-controls="p-heat" aria-selected="true">Blockage</button>
+      <button role="tab" id="tab-front" aria-controls="p-front" aria-selected="false" tabindex="-1">Energy vs latency</button>
+      <button role="tab" id="tab-new" aria-controls="p-new" aria-selected="false" tabindex="-1">Deadline</button>
+      <button role="tab" id="tab-vsv" aria-controls="p-vsv" aria-selected="false" tabindex="-1">Speed</button>
+      <button role="tab" id="tab-load" aria-controls="p-load" aria-selected="false" tabindex="-1">Load</button>
+      <button role="tab" id="tab-abl" aria-controls="p-abl" aria-selected="false" tabindex="-1">Ablations</button>
+    </div>
+    <div role="tabpanel" id="p-heat" aria-labelledby="tab-heat">
+      <h3>Listening first pays once blockage grows.</h3>
+      <div class="chartlegend" id="t-heat-lg"></div>
+      <div class="chartbox" id="t-heat"></div>
+      <div id="t-heat-num"></div>
+    </div>
+    <div role="tabpanel" id="p-front" aria-labelledby="tab-front" hidden>
+      <h3>Between cheap and costly delay, ATLAS lies below the rules.</h3>
+      <p>Gray: every reliable rule setting. Orange: ATLAS as the price of delay varies.</p>
+      <div class="seg" role="group" aria-label="Constellation size">
+        <button type="button" data-group="front" data-value="4" aria-pressed="true">N = 4</button>
+        <button type="button" data-group="front" data-value="12" aria-pressed="false">N = 12</button>
+      </div>
+      <div class="chartlegend" id="t-front-lg"></div>
+      <div class="chartbox" id="t-front"></div>
+      <div id="t-front-num"></div>
+    </div>
+    <div role="tabpanel" id="p-new" aria-labelledby="tab-new" hidden>
+      <h3>The last pass before a deadline is special.</h3>
+      <p>Near the deadline the last pass becomes the last chance. The cost prices delay, not a missed deadline, which is why delivery slips there.</p>
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" data-group="dl" data-value="ratio" aria-pressed="true">ATLAS / best rule</button>
+        <button type="button" data-group="dl" data-value="share" aria-pressed="false">Share of plans</button>
+      </div>
+      <div class="chartlegend" id="t-dl-lg"></div>
+      <div class="chartbox" id="t-dl"></div>
+      <div id="t-dl-num"></div>
+    </div>
+    <div role="tabpanel" id="p-vsv" aria-labelledby="tab-vsv" hidden>
+      <h3>Fast terminals need the motion model.</h3>
+      <p>Rules forecast at a position a fast terminal has left. ATLAS listens more widely and stays reliable.</p>
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" data-group="vsv" data-value="energy" aria-pressed="true">Energy</button>
+        <button type="button" data-group="vsv" data-value="ratio" aria-pressed="false">ATLAS / best rule</button>
+      </div>
+      <div class="chartlegend" id="t-vsv-lg"></div>
+      <div class="chartbox" id="t-vsv"></div>
+      <div id="t-vsv-num"></div>
+    </div>
+    <div role="tabpanel" id="p-load" aria-labelledby="tab-load" hidden>
+      <h3>Contention must be priced.</h3>
+      <p>ATLAS tracks the best rule up to 150 messages per hour, then collapses while blind access still delivers.</p>
+      <div class="chartlegend" id="t-load-lg"></div>
+      <div class="chartbox" id="t-load"></div>
+      <div id="t-load-num"></div>
+    </div>
+    <div role="tabpanel" id="p-abl" aria-labelledby="tab-abl" hidden>
+      <h3>What each part of ATLAS adds.</h3>
+      <p>Each ablation against full ATLAS. Latencies differ slightly, and the paper compares at equal latency.</p>
+      <div class="chartlegend" id="t-abl-lg"></div>
+      <div class="chartbox" id="t-abl"></div>
+      <div id="t-abl-num"></div>
+    </div>
+  </div>
+</section>
+
+
+<footer>
+  <div class="wrap">
+    <p>The world model on this page runs in your browser and sends nothing anywhere. © 2026.</p>
+    <p class="powered"><a class="pwj" href="https://www.juliaspace.com" rel="noopener" title="Open juliaspace.com"><span class="jslogo" aria-hidden="true"></span><span>Powered by <b>JuliaSpace LLC</b></span></a></p>
+  </div>
+</footer>
+
+<script src="js/hero.js"></script>
+<script src="js/worldmodel.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/explorer.js"></script>
+<script src="js/results.js"></script>
+</body>
+</html>
