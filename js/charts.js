@@ -130,7 +130,7 @@
         const hollow = s.hollowWhere && s.hollowWhere[i];
         const r = s.r || (s.width > 2 ? 3.6 : 3);
         el("circle", { cx: sx(x), cy: sy(s.y[i]), r: hollow ? r + 1.5 : r,
-          fill: hollow ? "#fff" : s.color, stroke: hollow ? "#b2182b" : s.color, "stroke-width": hollow ? 1.5 : 0,
+          fill: hollow ? "#0e2244" : s.color, stroke: hollow ? "#ff6b6b" : s.color, "stroke-width": hollow ? 1.5 : 0,
           opacity: s.opacity || 1 }, plot);
         pts.push({ x: sx(x), y: sy(s.y[i]), s, i });
       });

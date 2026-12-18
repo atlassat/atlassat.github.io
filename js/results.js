@@ -3,8 +3,8 @@
 (function () {
   "use strict";
   const C = window.Charts;
-  const COL = { blind: "#646464", detect: "#009e73", pass_t: "#cc79a7", gated: "#0072b2", agent: "#d55e00",
-    rules: "#e69f00", noM: "#56b4e9", always: "#333333", hull: "#555555", nocoord: "#222222", fixed: "#888888" };
+  const COL = { blind: "#a7b3c4", detect: "#2fc08f", pass_t: "#cc79a7", gated: "#3aa0e8", agent: "#ff7a1a",
+    rules: "#e69f00", noM: "#56b4e9", always: "#d8dee9", hull: "#9fb0c8", nocoord: "#c7d2e3", fixed: "#8a9ab3" };
   const FAM = [["blind", "Blind access"], ["detect", "Beacon-triggered"], ["pass_t", "Pass selection"],
     ["gated", "Gated listening"]];
   const FAMCODE = ["blind", "beacon", "pass selection", "gated"];
@@ -55,15 +55,18 @@
     const color = (v) => {
       // diverging: blue below 1 (agent cheaper), red above 1
       const d = Math.max(-1, Math.min(1, (v - 1) / 0.08));
-      if (d < 0) { const k = -d; return `rgb(${Math.round(255 - 180 * k)},${Math.round(255 - 120 * k)},${Math.round(255 - 50 * k)})`; }
-      return `rgb(255,${Math.round(255 - 140 * d)},${Math.round(255 - 140 * d)})`;
+      // dark base for the dark-blue page: equal = panel colour, cheaper = brighter blue, dearer = red
+      const mix = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k));
+      const base = [16, 36, 72], blue = [64, 140, 235], red = [214, 74, 74];
+      const c = d < 0 ? mix(base, blue, -d) : mix(base, red, d);
+      return `rgb(${c[0]},${c[1]},${c[2]})`;
     };
     const cells = t.N.map((n, i) => ({ xi: Ns.indexOf(n), yi: Ps.indexOf(t.pB[i]), v: t.ratio[i],
       label: (() => { const d = 100 * (t.ratio[i] - 1); return Math.abs(d) < 0.05 ? "0%" : `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}%`; })(),
       sub: FAMCODE[t.best[i]] || "",
       tip: `N = ${n}, blocked ${Math.round(t.pB[i] * 100)}%: ratio ${t.ratio[i].toFixed(3)} ` +
         `[${t.lo[i].toFixed(3)}, ${t.hi[i].toFixed(3)}], best rule ${FAMCODE[t.best[i]]}` }));
-    C.heatmap(box, { dark: (v) => v < 0.95, xs: Ns, ys: Ps.map((p) => `${Math.round(p * 100)}%`), cells, color,
+    C.heatmap(box, { dark: () => true, xs: Ns, ys: Ps.map((p) => `${Math.round(p * 100)}%`), cells, color,
       xlabel: "Constellation size N", ylabel: "Time blocked", title: "ATLAS energy over the best rule across size and blockage" });
     lg.innerHTML = `<span class="lg"><span class="sw" style="background:${color(0.93)}"></span>ATLAS cheaper</span>
       <span class="lg"><span class="sw" style="background:${color(1)}"></span>equal</span>
@@ -114,12 +117,12 @@
       label: "Mean latency (h)", short: "latency" },
       y: { type: "log", min: 1, max: 60, ticks: [1, 2, 5, 10, 20, 50], label: "Energy per delivered message (E_tx)" },
       series: [
-        { name: "Rule setting", color: "#9a9a9a", noLine: true, r: 2.4, opacity: 0.7, x: okx, y: oky },
+        { name: "Rule setting", color: "#7f8fa8", noLine: true, r: 2.4, opacity: 0.7, x: okx, y: oky },
         { name: "Best rules (lower hull)", color: COL.hull, dash: "3 3", width: 1.6, x: ord.map((p) => p[0]), y: ord.map((p) => p[1]), r: 0.01 },
         { name: "ATLAS-rules (rules only)", color: COL.rules, dash: "6 3", x: f.rlat, y: f.rE, note: f.mu.map((m) => `μ = ${m}`) },
         { name: "ATLAS", color: COL.agent, width: 2.6, x: f.lat, y: f.E, note: f.mu.map((m) => `μ = ${m}`) },
       ], title: `Energy-latency trade-off at N = ${n}` });
-    legend(lg, [["#9a9a9a", "Tuned rule settings (PDR ≥ 99%)"], [COL.hull, "Their lower hull", "3 3"],
+    legend(lg, [["#7f8fa8", "Tuned rule settings (PDR ≥ 99%)"], [COL.hull, "Their lower hull", "3 3"],
       [COL.rules, "ATLAS-rules (rules only)", "6 3"], [COL.agent, "ATLAS, rules and plans"]]);
     C.numbersTable(nums, ["μ (E_tx/h)", "ATLAS η", "Latency (h)", "PDR", "ATLAS / best", "95% interval", "ATLAS-rules η", "its latency"],
       f.mu.map((m, i) => [m, f.E[i], f.lat[i], f.PDR[i], f.vsbest[i], `${C.fmt(f.vsbest_lo[i])}–${C.fmt(f.vsbest_hi[i])}`, f.rE[i], f.rlat[i]]),
@@ -164,7 +167,7 @@
 
   // ---------- delivery deadline ----------
   function deadline(D, view, box, lg, nums) {
-    const sets = [[4, "#0072b2"], [12, "#d55e00"], [24, "#009e73"]].map(([n, c]) => ({ n, c, t: D["dl_N" + n] }));
+    const sets = [[4, "#3aa0e8"], [12, "#ff7a1a"], [24, "#2fc08f"]].map(([n, c]) => ({ n, c, t: D["dl_N" + n] }));
     const ticks = [2, 3, 4, 6, 12, 24];
     if (view === "share") {
       C.lineChart(box, { x: { type: "log", min: 1.8, max: 27, ticks, label: "Delivery deadline T_d (h)", short: "T_d" },
