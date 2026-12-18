@@ -29,7 +29,10 @@ nav.top .navpdf { border: 1px solid rgba(255, 255, 255, .5); padding: 6px 14px; 
 
 /* hero */
 .hero { background: radial-gradient(120% 80% at 50% 110%, #0d2a52 0%, var(--night) 60%); color: #e9eef6; padding-top: 84px; }
-.herotext { text-align: center; }
+.herotext { text-align: center; position: relative; z-index: 2; }
+.hero { position: relative; overflow: hidden; }
+.hero > .scene { position: relative; z-index: 0; }
+canvas.sat3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 .kicker { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #8fa3bf; margin: 0 0 6px; }
 .kicker.dark { color: var(--muted); }
 .wordmark { font-weight: 300; font-size: clamp(56px, 11vw, 112px); letter-spacing: .28em; margin: 0 0 4px; padding-left: .28em; line-height: 1.05;
