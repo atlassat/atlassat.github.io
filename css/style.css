@@ -24,8 +24,7 @@ nav.top a:not(.brand):not(.navpdf)::after { content: ""; position: absolute; lef
   transform: scaleX(.35); transition: transform .25s ease, opacity .25s ease, box-shadow .25s ease; }
 nav.top a:not(.brand):not(.navpdf):hover::after, nav.top a:not(.brand):not(.navpdf):focus-visible::after {
   opacity: 1; transform: scaleX(1); box-shadow: 0 0 8px rgba(220, 230, 245, .8); }
-nav.top .brand img { display: block; }
-nav.top .brand { display: inline-flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 15px; letter-spacing: .32em; margin-right: auto; }
+nav.top .brand { color: #fff; font-weight: 700; font-size: 15px; letter-spacing: .32em; margin-right: auto; }
 nav.top .navpdf { border: 1px solid rgba(255, 255, 255, .5); padding: 6px 14px; border-radius: 4px; color: #fff; }
 
 /* hero */
@@ -40,6 +39,8 @@ nav.top .navpdf { border: 1px solid rgba(255, 255, 255, .5); padding: 6px 14px; 
   -webkit-background-clip: text; background-clip: text; color: transparent; animation: wordshine 6s ease-in-out 1s infinite; }
 @keyframes wordshine { 0% { background-position: 130% 0, 0 0; } 45%, 100% { background-position: -30% 0, 0 0; } }
 @media (prefers-reduced-motion: reduce) { .wordmark { animation: none; } }
+.wordmark { display: inline-flex; align-items: flex-end; justify-content: center; }
+.wordmark .amark { height: .86em; width: auto; margin: 0 .2em .1em 0; flex: none; filter: drop-shadow(0 0 12px rgba(120, 170, 255, .25)); }
 .fulltitle { font-family: var(--serif); font-size: clamp(19px, 2.4vw, 26px); margin: 0 auto 10px; max-width: 760px; color: #fff; }
 .authors { color: #aab7c9; font-size: 15px; margin: 0 0 20px; }
 .authors a { color: #dfe7f2; text-decoration: none; border-bottom: 1px dotted #7c8ea8; }
