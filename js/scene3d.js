@@ -52,33 +52,65 @@ function start() {
       transparent: true, opacity: 0.75 })));
   }
 
-  // Earth: day map, relief, ocean glint, clouds and a thin blue atmosphere
+  // Earth, cartoon style: flat ocean and land from a land mask, cel-shaded by the sun, puffy clouds, soft rim glow
   const loader = new THREE.TextureLoader();
-  const tex = (f, srgb) => { const t = loader.load(`assets/earth/${f}`, () => (pending--, kick()));
-    if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-  let pending = 4;
+  const tex = (f) => { const t = loader.load(`assets/earth/${f}`, () => (pending--, kick())); t.anisotropy = 8; return t; };
+  let pending = 2;
+  const sunView = new THREE.Vector3();
   const earth = new THREE.Group();
   earth.position.copy(C);
-  // North America faces up toward the camera: lat 38 N at the top of the sphere
-  earth.rotation.x = THREE.MathUtils.degToRad(-52);
+  earth.rotation.x = THREE.MathUtils.degToRad(-52);   // North America faces up toward the camera
   scene.add(earth);
-  const ground = new THREE.Mesh(new THREE.SphereGeometry(R, 160, 120), new THREE.MeshPhongMaterial({
-    map: tex("earth_atmos_2048.jpg", true), normalMap: tex("earth_normal_2048.jpg"), normalScale: new THREE.Vector2(0.9, 0.9),
-    specularMap: tex("earth_specular_2048.jpg"), specular: new THREE.Color(0x3a5a80), shininess: 18 }));
+  const toonCommon = `
+    uniform vec3 sunDir; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+    float bands(float d) { return d < 0.0 ? 0.55 : d < 0.4 ? 0.78 : 1.0; }`;
+  const earthMat = new THREE.ShaderMaterial({ toneMapped: false,
+    uniforms: { mask: { value: tex("earth_specular_2048.jpg") }, sunDir: { value: sunView } },
+    vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix*normal);
+      vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform sampler2D mask; ${toonCommon}
+      void main(){
+        float sea = smoothstep(0.35, 0.55, texture2D(mask, vUv).r);          // the mask is white over water
+        float lat = abs(vUv.y - 0.5) * 2.0;
+        vec3 land = mix(vec3(0.24, 0.66, 0.44), vec3(0.78, 0.68, 0.40), smoothstep(0.15, 0.35, 1.0 - lat) * 0.35);
+        land = mix(land, vec3(0.95, 0.97, 1.0), smoothstep(0.78, 0.86, lat));   // polar ice
+        vec3 ocean = vec3(0.09, 0.30, 0.68);
+        vec3 col = mix(land, ocean, sea);
+        // coastline: a thin light edge where land meets water
+        float edge = 1.0 - smoothstep(0.0, 0.12, abs(texture2D(mask, vUv).r - 0.45));
+        col = mix(col, vec3(0.55, 0.85, 1.0), edge * 0.45);
+        // faint grid of meridians and parallels
+        float gx = abs(fract(vUv.x * 36.0) - 0.5), gy = abs(fract(vUv.y * 18.0) - 0.5);
+        col = mix(col, vec3(1.0), (1.0 - smoothstep(0.0, 0.025, min(gx, gy))) * 0.10);
+        float d = dot(normalize(vN), normalize(sunDir));
+        col *= bands(d);
+        float rim = pow(1.0 - max(dot(normalize(vN), normalize(vV)), 0.0), 3.0);
+        col += vec3(0.30, 0.60, 1.0) * rim * 0.18;
+        gl_FragColor = vec4(col, 1.0);
+      }` });
+  const ground = new THREE.Mesh(new THREE.SphereGeometry(R, 160, 120), earthMat);
   ground.rotation.y = 0.05;
   earth.add(ground);
-  const clouds = new THREE.Mesh(new THREE.SphereGeometry(R * 1.006, 120, 90), new THREE.MeshLambertMaterial({
-    map: tex("earth_clouds_1024.png", true), transparent: true, opacity: 0.85, depthWrite: false }));
+  const clouds = new THREE.Mesh(new THREE.SphereGeometry(R * 1.008, 120, 90), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false,
+    uniforms: { map: { value: tex("earth_clouds_1024.png") }, sunDir: { value: sunView } },
+    vertexShader: earthMat.vertexShader,
+    fragmentShader: `uniform sampler2D map; ${toonCommon}
+      void main(){ float c = smoothstep(0.58, 0.64, texture2D(map, vUv).r);
+        float d = dot(normalize(vN), normalize(sunDir));
+        gl_FragColor = vec4(vec3(0.95, 0.97, 1.0) * (d < 0.0 ? 0.7 : 0.92), c * 0.75);
+      }` }));
   earth.add(clouds);
-  const atmo = new THREE.Mesh(new THREE.SphereGeometry(R * 1.018, 120, 90), new THREE.ShaderMaterial({
+  const atmo = new THREE.Mesh(new THREE.SphereGeometry(R * 1.03, 120, 90), new THREE.ShaderMaterial({
     side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { c: { value: new THREE.Color(0x8cc4ff) } },
+    uniforms: { c: { value: new THREE.Color(0x7fd0ff) } },
     vertexShader: `varying vec3 vN; varying vec3 vV;
       void main(){ vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz);
       gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform vec3 c; varying vec3 vN; varying vec3 vV;
-      void main(){ float f = pow(clamp(1.0 - abs(dot(vN, vV)) , 0., 1.), 1.0); float i = pow(clamp(0.45 - dot(vN, vV), 0., 1.), 1.5);
-      gl_FragColor = vec4(c, clamp(i * 2.0, 0., 1.) * 0.42); }` }));
+      void main(){ float i = pow(clamp(0.5 - dot(vN, vV), 0., 1.), 1.4);
+      gl_FragColor = vec4(c, clamp(i * 2.0, 0., 1.) * 0.32); }` }));
   atmo.position.copy(C);
   scene.add(atmo);
 
@@ -94,64 +126,74 @@ function start() {
   };
   const upTo = (obj, n) => obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
 
-  const metal = new THREE.MeshStandardMaterial({ color: 0xc8d0da, metalness: 0.85, roughness: 0.3 });
-  const shell = new THREE.MeshStandardMaterial({ color: 0xf2f5f9, metalness: 0.05, roughness: 0.45 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x1b2533, metalness: 0.7, roughness: 0.35 });
+  // cartoon props: cel shading with three tones, bright flat colours, glowing accents
+  const ramp = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255, 170, 170, 170, 255, 255, 255, 255, 255]), 3, 1);
+  ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
+  const toon = (c, o = {}) => new THREE.MeshToonMaterial(Object.assign({ color: c, gradientMap: ramp }, o));
+  const white = toon(0xf5f7fb), steel = toon(0xa9b8cc), ink = toon(0x24324a), orange = toon(0xff8a3d),
+    blue = toon(0x3d7fe0), snow = toon(0xffffff);
+  const glowM = (c) => new THREE.MeshBasicMaterial({ color: c });
+  const round = (w, h, d, r, m) => {                    // a soft box: capsule edges from scaled spheres + boxes
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(w - 2 * r, h, d), m), new THREE.Mesh(new THREE.BoxGeometry(w, h - 2 * r, d), m),
+      new THREE.Mesh(new THREE.BoxGeometry(w - 2 * r, h - 2 * r, d + 0.001), m));
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d, 20), m);
+      c.rotation.x = Math.PI / 2; c.position.set(sx * (w / 2 - r), sy * (h / 2 - r), 0); g.add(c);
+    }
+    return g;
+  };
 
-  // terminal: weatherproof box on a short mast, small solar panel, whip antenna with a status LED
+  // terminal: a friendly rounded sensor box on a post, orange band, antenna with a glowing status light
   const term = new THREE.Group();
   {
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 1.2, 12), metal); mast.position.y = 0.6; term.add(mast);
-    const box = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 0.8), shell); box.position.y = 1.55; term.add(box);
-    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.12, 0.88), metal); lid.position.y = 2.04; term.add(lid);
-    const pv = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.7), new THREE.MeshStandardMaterial({ color: 0x1d3f8f,
-      metalness: 0.5, roughness: 0.25, emissive: 0x0a1a40, emissiveIntensity: 0.4 }));
-    pv.position.set(0, 2.25, 0); pv.rotation.x = -0.35; term.add(pv);
-    const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.5, 8), dark); whip.position.set(0.5, 2.85, 0); term.add(whip);
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffb36b }));
-    led.position.set(0.5, 3.65, 0); term.add(led);
-    term.userData.led = led;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 1.1, 16), steel); post.position.y = 0.55; term.add(post);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.18, 24), ink); foot.position.y = 0.09; term.add(foot);
+    const body = round(1.7, 1.15, 0.9, 0.3, white); body.position.y = 1.65; term.add(body);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.16, 0.92), orange); band.position.y = 1.4; term.add(band);
+    const eye = new THREE.Mesh(new THREE.CircleGeometry(0.17, 24), glowM(0x7fd0ff)); eye.position.set(-0.4, 1.8, 0.46); term.add(eye);
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.3, 10), ink); ant.position.set(0.45, 2.85, 0); term.add(ant);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), glowM(0xffb36b)); led.position.set(0.45, 3.62, 0); term.add(led);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffb36b,
+      transparent: true, opacity: 0.25, depthWrite: false })); halo.position.copy(led.position); term.add(halo);
+    term.userData = { led, halo };
   }
   term.scale.setScalar(1.5);
   const tPos = surf(A_TERM, 0);
   term.position.copy(tPos.p); upTo(term, tPos.n); scene.add(term);
 
-  // ridge beside the terminal: the blockage
+  // ridge beside the terminal: rounded cartoon hills with snow caps, the blockage
   {
-    const g = new THREE.ConeGeometry(2.6, 3.4, 9, 3);
-    const pa = g.attributes.position;
-    let s = 3; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < pa.count; i++) if (pa.getY(i) < 1.6) {
-      pa.setX(i, pa.getX(i) * (0.8 + rnd() * 0.45)); pa.setZ(i, pa.getZ(i) * (0.8 + rnd() * 0.45));
-      pa.setY(i, pa.getY(i) + (rnd() - 0.5) * 0.5);
-    }
-    g.computeVertexNormals();
-    const rock = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x6b6458, roughness: 0.95, flatShading: true }));
-    const rPos = surf(A_TERM - 0.055, 1.3);
-    rock.position.copy(rPos.p); upTo(rock, rPos.n); scene.add(rock);
-    const rock2 = rock.clone(); rock2.scale.set(0.6, 0.55, 0.6);
-    const r2 = surf(A_TERM - 0.09, 0.6); rock2.position.copy(r2.p); upTo(rock2, r2.n); scene.add(rock2);
+    const hill = (r, h, a, k) => {
+      const g = new THREE.Group();
+      const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 24, 1), toon(0x7b6fd0));
+      m.position.y = h / 2; g.add(m);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.38, h * 0.38, 24, 1), snow);
+      cap.position.y = h - h * 0.19 + 0.01; g.add(cap);
+      const q = surf(a, 0); g.position.copy(q.p); upTo(g, q.n); g.scale.setScalar(k); scene.add(g);
+    };
+    hill(1.9, 3.6, A_TERM - 0.05, 1);
+    hill(1.4, 2.4, A_TERM - 0.085, 1);
+    hill(1.0, 1.7, A_TERM - 0.03, 0.9);
   }
 
-  // network server: a small data hall with lit vents and a ground-station dish
+  // network server: a rounded data hall with glowing stripes and a big ground-station dish
   const srv = new THREE.Group();
   {
-    const hall = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.7, 2.2), new THREE.MeshStandardMaterial({ color: 0x2a3442,
-      metalness: 0.6, roughness: 0.4 }));
-    hall.position.y = 0.85; srv.add(hall);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.14, 2.4), metal); roof.position.y = 1.77; srv.add(roof);
-    const glow = new THREE.MeshBasicMaterial({ color: 0xff8a3d });
-    for (let i = 0; i < 4; i++) {
-      const v = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.02), glow);
-      v.position.set(-1.1 + i * 0.72, 1.15, 1.11); srv.add(v);
-      const v2 = v.clone(); v2.position.y = 0.75; srv.add(v2);
+    const hall = round(3.4, 1.8, 2.0, 0.35, toon(0x2f4b7a)); hall.position.y = 0.9; srv.add(hall);
+    const roof = round(3.6, 0.22, 2.2, 0.1, white); roof.position.y = 1.9; srv.add(roof);
+    const glow = glowM(0xff8a3d);
+    for (let i = 0; i < 3; i++) {
+      const v = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 0.02), glow);
+      v.position.set(0, 0.55 + i * 0.32, 1.01); srv.add(v);
     }
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 1.4, 12), metal); ped.position.set(2.6, 0.7, 0); srv.add(ped);
-    const dishM = new THREE.MeshStandardMaterial({ color: 0xf4f6fa, metalness: 0.15, roughness: 0.4, side: THREE.DoubleSide });
-    const dish = new THREE.Mesh(new THREE.SphereGeometry(1.3, 40, 16, 0, Math.PI * 2, 0, Math.PI / 3.4), dishM);
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 1.4, 16), steel); ped.position.set(2.6, 0.7, 0); srv.add(ped);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(1.35, 40, 16, 0, Math.PI * 2, 0, Math.PI / 3.2),
+      toon(0xf5f7fb, { side: THREE.DoubleSide }));
     dish.position.set(2.6, 2.6, 0); dish.rotation.set(Math.PI + 0.5, 0, 0.35); srv.add(dish);
-    const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.1, 8), metal);
+    const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), ink);
     feed.position.set(2.45, 2.25, 0.2); feed.rotation.set(0.5, 0, 0.35); srv.add(feed);
+    const tipS = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), glowM(0xff8a3d)); tipS.position.set(2.3, 1.75, 0.45); srv.add(tipS);
     srv.userData.glow = glow;
   }
   const sPos = surf(A_SRV, 0);
@@ -209,10 +251,13 @@ function start() {
       return { a, p: toSvg(q.p.clone().addScaledVector(q.n, -1.1)) };
     });
     const st = window.__heroStep;
-    term.userData.led.material.color.setHex(st === 1 ? 0x3ddc97 : st === 2 ? 0x6db3ff : 0xffb36b);
+    const lc = st === 1 ? 0x3ddc97 : st === 2 ? 0x6db3ff : 0xffb36b;
+    term.userData.led.material.color.setHex(lc); term.userData.halo.material.color.setHex(lc);
+    term.userData.halo.scale.setScalar(1 + 0.35 * Math.sin(now / 250));
+    sunView.copy(sun.position).normalize().transformDirection(camera.matrixWorldInverse);
     srv.userData.glow.color.setHex(st === 4 ? (Math.floor(now / 160) % 2 ? 0xffc08a : 0xff6a1a) : 0xff8a3d);
     clouds.rotation.y = now / 1000 * 0.006;
-    const tip = term.localToWorld(new THREE.Vector3(0.5, 3.65, 0));
+    const tip = term.localToWorld(new THREE.Vector3(0.45, 3.62, 0));
     window.__hero3d = {
       ready: pending <= 0,
       T: toSvg(tip),

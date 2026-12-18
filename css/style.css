@@ -68,7 +68,8 @@ canvas.sat3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index:
 .ghost { background: none; border: 1px solid rgba(255, 255, 255, .3); color: #c9d4e3; border-radius: 4px; padding: 4px 10px; font: 13px var(--sans); cursor: pointer; flex: none; }
 #hero-anim .lbl { font: 13px var(--sans); fill: #d7e2f1; }
 #hero-anim .lbl.dim { fill: #8fa3bf; font-size: 12px; }
-#hero-anim .lbl.agent { fill: #ffb27a; font-weight: 600; }
+#hero-anim .lbl { paint-order: stroke; stroke: rgba(5, 11, 24, .85); stroke-width: 4px; stroke-linejoin: round; }
+#hero-anim .lbl.agent { fill: #ffb27a; font-weight: 600; stroke: none; }
 #hero-anim .act { font: 600 11px var(--sans); fill: #e9eef6; }
 #hero-anim .stars circle { animation: twinkle 4s ease-in-out infinite; }
 @keyframes twinkle { 50% { opacity: .15; } }
